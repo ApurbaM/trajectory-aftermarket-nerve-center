@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trajectory Platform — Aftermarket Nerve Center</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .animate-spin { animation: spin 1s linear infinite; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.4s ease-out; }
+  @keyframes pulse-glow { 0%,100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.3); } 50% { box-shadow: 0 0 12px 4px rgba(124,58,237,0.15); } }
+  .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+var { useState, useEffect, useRef, useCallback } = React;
+
+/* ─── Icon Components (Lucide-style SVG) ────────────────────────────── */
+function I(d, props) {
+  var p = props || {};
+  return <svg xmlns="http://www.w3.org/2000/svg" width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className||''}>{d}</svg>;
+}
+function Sparkles(p){return I([<path key="a" d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>],p);}
+function DollarSign(p){return I([<line key="a" x1="12" x2="12" y1="2" y2="22"/>,<path key="b" d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>],p);}
+function TrendingUp(p){return I([<polyline key="a" points="22 7 13.5 15.5 8.5 10.5 2 17"/>,<polyline key="b" points="16 7 22 7 22 13"/>],p);}
+function TrendingDown(p){return I([<polyline key="a" points="22 17 13.5 8.5 8.5 13.5 2 7"/>,<polyline key="b" points="16 17 22 17 22 11"/>],p);}
+function CheckCircle(p){return I([<path key="a" d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>,<path key="b" d="m9 11 3 3L22 4"/>],p);}
+function Users(p){return I([<path key="a" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>,<circle key="b" cx="9" cy="7" r="4"/>,<path key="c" d="M22 21v-2a4 4 0 0 0-3-3.87"/>,<path key="d" d="M16 3.13a4 4 0 0 1 0 7.75"/>],p);}
+function BarChart3(p){return I([<path key="a" d="M3 3v18h18"/>,<path key="b" d="M18 17V9"/>,<path key="c" d="M13 17V5"/>,<path key="d" d="M8 17v-3"/>],p);}
+function Target(p){return I([<circle key="a" cx="12" cy="12" r="10"/>,<circle key="b" cx="12" cy="12" r="6"/>,<circle key="c" cx="12" cy="12" r="2"/>],p);}
+function Zap(p){return I([<polygon key="a" points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>],p);}
+function Globe(p){return I([<circle key="a" cx="12" cy="12" r="10"/>,<path key="b" d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>,<path key="c" d="M2 12h20"/>],p);}
+function Layers(p){return I([<path key="a" d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>,<path key="b" d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>,<path key="c" d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>],p);}
+function Brain(p){return I([<path key="a" d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/>,<path key="b" d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>,<path key="c" d="M12 5v13"/>],p);}
+function Shield(p){return I([<path key="a" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>],p);}
+function Settings(p){return I([<path key="a" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>,<circle key="b" cx="12" cy="12" r="3"/>],p);}
+function ArrowRight(p){return I([<path key="a" d="M5 12h14"/>,<path key="b" d="m12 5 7 7-7 7"/>],p);}
+function Share2(p){return I([<circle key="a" cx="18" cy="5" r="3"/>,<circle key="b" cx="6" cy="12" r="3"/>,<circle key="c" cx="18" cy="19" r="3"/>,<path key="d" d="m8.59 13.51 6.83 3.98"/>,<path key="e" d="m15.41 6.51-6.82 3.98"/>],p);}
+function Wrench(p){return I([<path key="a" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>],p);}
+function AlertTriangle(p){return I([<path key="a" d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>,<line key="b" x1="12" x2="12" y1="9" y2="13"/>,<line key="c" x1="12" x2="12.01" y1="17" y2="17"/>],p);}
+function Building2(p){return I([<path key="a" d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>,<path key="b" d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>,<path key="c" d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>,<path key="d" d="M10 6h4"/>,<path key="e" d="M10 10h4"/>,<path key="f" d="M10 14h4"/>,<path key="g" d="M10 18h4"/>],p);}
+function XIcon(p){return I([<path key="a" d="M18 6 6 18"/>,<path key="b" d="m6 6 12 12"/>],p);}
+function ChevronDown(p){return I([<path key="a" d="m6 9 6 6 6-6"/>],p);}
+function ChevronRight(p){return I([<path key="a" d="m9 18 6-6-6-6"/>],p);}
+function Calendar(p){return I([<path key="a" d="M8 2v4"/>,<path key="b" d="M16 2v4"/>,<rect key="c" width="18" height="18" x="3" y="4" rx="2"/>,<path key="d" d="M3 10h18"/>],p);}
+function ClipboardList(p){return I([<rect key="a" width="8" height="4" x="8" y="2" rx="1" ry="1"/>,<path key="b" d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>,<path key="c" d="M12 11h4"/>,<path key="d" d="M12 16h4"/>,<path key="e" d="M8 11h.01"/>,<path key="f" d="M8 16h.01"/>],p);}
+
+/* ─── Modal Components ───────────────────────────────────────────────── */
+function BaseModal(props) {
+  if (!props.isOpen) return null;
+  return <div className="fixed inset-0 flex items-center justify-center p-4" style={{zIndex: props.zIndex||200}} onClick={props.onClose}><div className="absolute inset-0 bg-black/40"/><div className="relative z-10 w-full flex justify-center">{props.children}</div></div>;
+}
+function BaseModalContent(props) {
+  return (
+    <div className={"bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-hidden " + (props.className||'')} onClick={props.onClick}>
+      <div style={{display:'flex',justifyContent:'flex-end',position:'sticky',top:0,zIndex:10}}>
+        {props.onClose && <button onClick={props.onClose} className="m-2 p-1 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors"><XIcon size={18}/></button>}
+      </div>
+      {props.children}
+    </div>
+  );
+}
+
+/* ─── VeraChat MOCK ───────────────────────────────────────────────── */
+function VeraChat(props) {
+  var [msg, setMsg] = useState(null);
+  return (
+    <div className="h-full flex flex-col bg-white rounded-lg border border-gray-200">
+      <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+        <div className="h-7 w-7 rounded-full bg-purple-100 flex items-center justify-center"><Sparkles className="h-3.5 w-3.5 text-purple-700" /></div>
+        <p className="text-sm font-bold text-gray-900">{props.title}</p>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4">
+        <p className="text-sm text-gray-600 mb-4">{props.welcomeMessage}</p>
+        {msg && <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 mb-4"><p className="text-sm text-amber-800">{msg}</p></div>}
+        <p className="text-xs font-semibold text-gray-500 mb-2">Example prompts:</p>
+        <div className="flex flex-wrap gap-2">{(props.examplePrompts || []).map(function(p, i) { return <button key={i} onClick={function() { setMsg('Chat requires Vera Hub backend. Deploy with setup script for full AI chat.'); }} className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors">{p}</button>; })}</div>
+      </div>
+      <div className="p-3 border-t border-gray-200"><input type="text" placeholder={props.placeholder || 'Ask or input / use skills'} className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none" onKeyDown={function(e) { if (e.key === 'Enter') setMsg('Chat requires Vera Hub backend. Deploy with setup script for full AI chat.'); }} /></div>
+    </div>
+  );
+}
+
+/* ─── Sidebar Navigation ──────────────────────────────────────────── */
+function Sidebar(props) {
+  var [collapsed, setCollapsed] = useState(false);
+  var navSections = [
+    { title: 'STRATEGY DEPLOYMENT', items: [
+      { icon: Target, label: 'Vision & Objectives' },
+      { icon: Layers, label: 'Alignment Matrix' },
+      { icon: Share2, label: 'Catchball' }
+    ]},
+    { title: 'EXECUTION & CONTINUOUS IMPROVEMENT', items: [
+      { icon: ClipboardList, label: 'Initiative Tracker' },
+      { icon: Zap, label: 'Kaizen Hub' },
+      { icon: Wrench, label: 'Problem Solving Workbe...' },
+      { icon: Brain, label: 'AI Agents' }
+    ]},
+    { title: 'PERFORMANCE & METRICS', items: [
+      { icon: BarChart3, label: 'Visual Daily Management' }
+    ]}
+  ];
+  if (collapsed) {
+    return (
+      <div className="w-14 bg-gradient-to-b from-[#1a1a2e] to-[#16213e] flex flex-col items-center py-4 shrink-0" style={{minHeight:'calc(100vh - 52px)'}}>
+        <button onClick={function(){setCollapsed(false);}} className="p-2 rounded-lg hover:bg-white/10 text-white/60 mb-4"><ChevronRight size={16}/></button>
+      </div>
+    );
+  }
+  return (
+    <div className="w-56 bg-gradient-to-b from-[#1a1a2e] to-[#16213e] flex flex-col shrink-0 overflow-y-auto" style={{minHeight:'calc(100vh - 52px)'}}>
+      <div className="p-3">
+        <button onClick={function(){setCollapsed(true);}} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg bg-purple-600/90 text-white text-xs font-semibold">
+          <Sparkles size={14}/> {props.levelLabel}
+        </button>
+        <button onClick={function(){}} className="w-full flex items-center gap-2 px-3 py-2 mt-1 rounded-lg text-white/70 hover:bg-white/10 text-xs font-medium">
+          <Brain size={14}/> Knowledge Graph
+        </button>
+      </div>
+      {navSections.map(function(section, si) {
+        return (
+          <div key={si} className="px-3 mt-2">
+            <p className="text-[9px] font-bold text-white/40 tracking-wider mb-1 px-3">{section.title}</p>
+            {section.items.map(function(item, ii) {
+              return <button key={ii} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/70 hover:bg-white/10 text-xs font-medium transition-colors"><item.icon size={14}/> {item.label}</button>;
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── KPI Card Component ──────────────────────────────────────────── */
+function KpiCard(props) {
+  var colorMap = { green: 'text-emerald-600', red: 'text-red-500', purple: 'text-purple-600', blue: 'text-blue-600', amber: 'text-amber-600' };
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow">
+      <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">{props.label}</p>
+      <p className={'text-2xl font-bold mt-1 ' + (colorMap[props.color] || 'text-gray-900')}>{props.value}</p>
+      {props.sub && <p className="text-xs text-gray-500 mt-0.5">{props.sub}</p>}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB 1: STRATEGIC LEVEL — CEO (Joakim)
+   ═══════════════════════════════════════════════════════════════════════ */
+function StrategicLevel() {
+  var [showAgent, setShowAgent] = useState(false);
+  var [expandedRow, setExpandedRow] = useState(null);
+  var [sharedActions, setSharedActions] = useState({});
+
+  useEffect(function() {
+    try {
+      var saved = JSON.parse(localStorage.getItem('trajectory_ceo_shared') || '{}');
+      setSharedActions(saved);
+    } catch(e) {}
+  }, []);
+
+  var growthLevers = [
+    { id: 'mna', label: 'Portfolio optimization through M&A', revenueValue: '$3B', incremental: '$3B', detail: 'Acquire bolt-on building automation and digital twin companies. Divest non-core residential HVAC. Focus on high-margin connected buildings vertical.' },
+    { id: 'opmodel', label: 'Unlock from operating model', revenueValue: '$3B', incremental: '-', detail: 'Restructure field service operations with AI-powered scheduling. Consolidate 14 regional service centers into 8 mega-hubs. Implement predictive staffing.' },
+    { id: 'digital', label: 'Digital and analytics capabilities', revenueValue: '$3B', incremental: '$3B', detail: 'Deploy OpenBlue AI across 50,000 connected buildings. Monetize building performance data. Launch digital twin advisory services for enterprise clients.' },
+    { id: 'aftermarket', label: 'Aftermarket service expansion', revenueValue: '$5.3B', incremental: '$1.2B', detail: 'Increase L&M attach rate to 35%. Achieve 25% PSA penetration. Launch connected services and predictive maintenance bundles across all segments.' },
+    { id: 'sustainability', label: 'Sustainability and decarbonization', revenueValue: '$2B', incremental: '$2B', detail: 'Net-zero buildings advisory. Carbon credit marketplace for managed portfolio. Retrofit-as-a-service for commercial buildings targeting LEED Platinum.' }
+  ];
+
+  function shareToFunctional(lever) {
+    var key = lever.id;
+    if (sharedActions[key]) return;
+    var existing = [];
+    try { existing = JSON.parse(localStorage.getItem('trajectory_functional_priorities') || '[]'); } catch(e) {}
+    var alreadyExists = existing.some(function(item) { return item.action === lever.label; });
+    if (!alreadyExists) {
+      existing.push({ action: lever.label, detail: lever.detail, revenue: lever.incremental, source: 'CEO Strategic Plan' });
+      localStorage.setItem('trajectory_functional_priorities', JSON.stringify(existing));
+    }
+    var newShared = Object.assign({}, sharedActions);
+    newShared[key] = true;
+    setSharedActions(newShared);
+    localStorage.setItem('trajectory_ceo_shared', JSON.stringify(newShared));
+  }
+
+  var benchmarkData = [
+    { company: 'Global Building Solutions', roic: '32.2%', revenueGrowth: '-14.3%', ebitaMargin: '12.8%', serviceRev: '$7.0B' },
+    { company: 'Honeywell Building Tech', roic: '28.5%', revenueGrowth: '4.1%', ebitaMargin: '22.3%', serviceRev: '$5.2B' },
+    { company: 'Siemens Smart Infra', roic: '19.8%', revenueGrowth: '6.7%', ebitaMargin: '15.1%', serviceRev: '$4.8B' },
+    { company: 'Carrier Global', roic: '15.2%', revenueGrowth: '2.3%', ebitaMargin: '14.6%', serviceRev: '$3.1B' }
+  ];
+
+  var aiDomains = [
+    { domain: 'Predictive Maintenance', status: 'Scaling', pct: 72, potential: '$340M' },
+    { domain: 'AI Scheduling & Dispatch', status: 'Scaling', pct: 65, potential: '$280M' },
+    { domain: 'Digital Twin Advisory', status: 'Piloting', pct: 38, potential: '$520M' },
+    { domain: 'Connected Buildings Analytics', status: 'Piloting', pct: 42, potential: '$410M' },
+    { domain: 'Automated Quoting & Pricing', status: 'Production', pct: 88, potential: '$190M' },
+    { domain: 'Energy Optimization', status: 'Piloting', pct: 35, potential: '$380M' }
+  ];
+
+  return (
+    <div className="flex">
+      <Sidebar levelLabel="Strategic level" />
+      <div className="flex-1 min-w-0">
+        <div className="p-6 fade-in">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-purple-700">Welcome, Joakim</h1>
+            </div>
+            <button onClick={function(){setShowAgent(true);}} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition-colors pulse-glow">
+              <Sparkles size={16}/> Ask Strategy Agent
+            </button>
+          </div>
+
+          {/* Value Creation Opportunities */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-gray-900">Global Building Solutions value creation opportunities</h2>
+              <div className="flex items-center gap-6">
+                <div className="text-center"><p className="text-[10px] text-gray-500 uppercase tracking-wide">ROIC</p><p className="text-lg font-bold text-emerald-600">32.2 %</p></div>
+                <div className="text-center"><p className="text-[10px] text-gray-500 uppercase tracking-wide">Revenue growth YoY</p><p className="text-lg font-bold text-red-500">-14.3 %</p></div>
+                <div className="text-center"><p className="text-[10px] text-gray-500 uppercase tracking-wide">EBITA margin</p><p className="text-lg font-bold text-blue-600">12.8 %</p></div>
+              </div>
+            </div>
+            <div className="flex items-center gap-8 mb-6 pb-4 border-b border-gray-100">
+              <div>
+                <p className="text-sm text-gray-500">Baseline revenue</p>
+                <p className="text-3xl font-bold text-gray-900">$25.9B</p>
+                <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">2024 Actual + Momentum</span>
+              </div>
+              <div className="flex-1 flex justify-center"><div className="h-1 w-32 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full"></div></div>
+              <div>
+                <p className="text-sm text-purple-600 font-semibold">Total revenue opportunity</p>
+                <p className="text-3xl font-bold text-purple-600">$5.3B</p>
+              </div>
+              <div className="flex-1 flex justify-center"><div className="h-1 w-32 bg-gradient-to-r from-purple-600 to-purple-800 rounded-full"></div></div>
+              <div>
+                <p className="text-sm text-gray-500">Target state revenue</p>
+                <p className="text-3xl font-bold text-gray-900">$31.3B</p>
+                <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">2027 Target</span>
+              </div>
+            </div>
+
+            {/* Growth revenue table */}
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-2 px-3 text-sm font-semibold text-gray-700">Growth revenue</th>
+                  <th className="text-right py-2 px-3 text-sm font-semibold text-gray-700">Revenue value</th>
+                  <th className="text-right py-2 px-3 text-sm font-semibold text-gray-700">Incremental revenue</th>
+                  <th className="text-right py-2 px-3 text-sm font-semibold text-gray-700 w-28">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {growthLevers.map(function(lever) {
+                  var isExpanded = expandedRow === lever.id;
+                  var isShared = !!sharedActions[lever.id];
+                  return [
+                    <tr key={lever.id} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer" onClick={function(){setExpandedRow(isExpanded ? null : lever.id);}}>
+                      <td className="py-3 px-3 text-sm text-gray-800 flex items-center gap-2">
+                        {isExpanded ? <ChevronDown size={14} className="text-gray-400"/> : <ChevronRight size={14} className="text-gray-400"/>}
+                        {lever.label}
+                      </td>
+                      <td className="py-3 px-3 text-sm text-right font-semibold text-gray-900">{lever.revenueValue}</td>
+                      <td className="py-3 px-3 text-sm text-right font-bold text-purple-600">{lever.incremental}</td>
+                      <td className="py-3 px-3 text-right">
+                        <button disabled={isShared} onClick={function(e){e.stopPropagation();shareToFunctional(lever);}} className={'px-3 py-1 rounded-md text-xs font-semibold transition-colors ' + (isShared ? 'bg-gray-100 text-gray-400 cursor-default' : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200')}>
+                          {isShared ? '✓ Shared' : 'Share'}
+                        </button>
+                      </td>
+                    </tr>,
+                    isExpanded && <tr key={lever.id+'-detail'} className="bg-purple-50/40"><td colSpan="4" className="py-3 px-8 text-sm text-gray-600">{lever.detail}</td></tr>
+                  ];
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Market Benchmarking */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <h2 className="text-lg font-bold text-gray-900 mb-4">Market Benchmarking — Peer Comparison</h2>
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Company</th>
+                  <th className="text-right py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">ROIC</th>
+                  <th className="text-right py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Revenue Growth</th>
+                  <th className="text-right py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">EBITA Margin</th>
+                  <th className="text-right py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Service Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {benchmarkData.map(function(row, idx) {
+                  var isUs = idx === 0;
+                  return (
+                    <tr key={idx} className={'border-b border-gray-100 ' + (isUs ? 'bg-purple-50/50 font-semibold' : '')}>
+                      <td className="py-3 px-3 text-sm text-gray-800">{isUs && <span className="inline-block w-2 h-2 rounded-full bg-purple-500 mr-2"></span>}{row.company}</td>
+                      <td className="py-3 px-3 text-sm text-right text-gray-900">{row.roic}</td>
+                      <td className={'py-3 px-3 text-sm text-right ' + (row.revenueGrowth.startsWith('-') ? 'text-red-500' : 'text-emerald-600')}>{row.revenueGrowth}</td>
+                      <td className="py-3 px-3 text-sm text-right text-gray-900">{row.ebitaMargin}</td>
+                      <td className="py-3 px-3 text-sm text-right font-semibold text-gray-900">{row.serviceRev}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* AI Transformation */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <h2 className="text-lg font-bold text-gray-900 mb-1">AI Transformation — Potential Realized by Domain</h2>
+            <p className="text-sm text-gray-500 mb-4">Total addressable: $2.12B across 6 domains</p>
+            <div className="grid grid-cols-2 gap-4">
+              {aiDomains.map(function(d, idx) {
+                var barColor = d.pct >= 80 ? 'bg-emerald-500' : d.pct >= 60 ? 'bg-blue-500' : 'bg-amber-500';
+                return (
+                  <div key={idx} className="rounded-lg border border-gray-200 p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-sm font-semibold text-gray-800">{d.domain}</p>
+                      <span className={'px-2 py-0.5 rounded text-[10px] font-bold ' + (d.status === 'Production' ? 'bg-emerald-50 text-emerald-700' : d.status === 'Scaling' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700')}>{d.status}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden"><div className={barColor + ' h-full rounded-full transition-all'} style={{width:d.pct+'%'}}></div></div>
+                      <span className="text-sm font-bold text-gray-900">{d.pct}%</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Potential: {d.potential}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Strategy Agent Modal */}
+      <BaseModal isOpen={showAgent} onClose={function(){setShowAgent(false);}} zIndex={250}>
+        <BaseModalContent className="w-full max-w-2xl" onClick={function(e){e.stopPropagation();}} onClose={function(){setShowAgent(false);}}>
+          <div style={{height:'70vh'}}>
+            <VeraChat
+              title="Strategy Agent"
+              welcomeMessage="Hello Joakim, I'm your Strategy Agent! I can help analyze value creation opportunities, model growth scenarios, and evaluate portfolio decisions."
+              examplePrompts={['Analyze portfolio optimization ROI', 'Compare M&A targets in building automation', 'Model revenue impact of aftermarket expansion', 'Benchmark against Honeywell service margins']}
+              placeholder="Ask about strategy..."
+            />
+          </div>
+        </BaseModalContent>
+      </BaseModal>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB 2: FUNCTIONAL LEVEL — VP Aftermarket (Helen)
+   ═══════════════════════════════════════════════════════════════════════ */
+function FunctionalLevel() {
+  var [showAgent, setShowAgent] = useState(false);
+  var [priorities, setPriorities] = useState([]);
+  var [sharedActions, setSharedActions] = useState({});
+  var [expandedInitiative, setExpandedInitiative] = useState(null);
+
+  useEffect(function() {
+    try {
+      var saved = JSON.parse(localStorage.getItem('trajectory_functional_shared') || '{}');
+      setSharedActions(saved);
+    } catch(e) {}
+    loadPriorities();
+  }, []);
+
+  function loadPriorities() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('trajectory_functional_priorities') || '[]');
+      var seen = {};
+      var unique = raw.filter(function(item) {
+        if (seen[item.action]) return false;
+        seen[item.action] = true;
+        return true;
+      });
+      if (unique.length !== raw.length) {
+        localStorage.setItem('trajectory_functional_priorities', JSON.stringify(unique));
+      }
+      setPriorities(unique);
+    } catch(e) {}
+  }
+
+  function shareToExecution(item, idx) {
+    var key = 'pri-' + idx;
+    if (sharedActions[key]) return;
+    var existing = [];
+    try { existing = JSON.parse(localStorage.getItem('trajectory_execution_priorities') || '[]'); } catch(e) {}
+    var alreadyExists = existing.some(function(ex) { return ex.action === item.action; });
+    if (!alreadyExists) {
+      existing.push({ action: item.action, detail: item.detail, revenue: item.revenue, source: 'VP Aftermarket — Helen' });
+      localStorage.setItem('trajectory_execution_priorities', JSON.stringify(existing));
+    }
+    var newShared = Object.assign({}, sharedActions);
+    newShared[key] = true;
+    setSharedActions(newShared);
+    localStorage.setItem('trajectory_functional_shared', JSON.stringify(newShared));
+  }
+
+  var growthMetrics = [
+    { initiative: 'L&M — Increase L&M revenue to 35% of equipment sales', current: '32%', target: '35%', incremental: '$700M', targetLabel: '(McKinsey Benchmark)' },
+    { initiative: 'PSA — Achieve 25% service contract penetration', current: '21%', target: '25%', incremental: '$300M', targetLabel: '' },
+    { initiative: 'Connected Services — IoT monitoring bundles', current: '8%', target: '15%', incremental: '$120M', targetLabel: '' },
+    { initiative: 'Parts & Repair — Extend lifecycle coverage', current: '44%', target: '52%', incremental: '$80M', targetLabel: '' }
+  ];
+
+  var pipeline = [
+    { segment: 'New Contracts', count: 342, value: '$48M', trend: '+12%' },
+    { segment: 'Renewals Due', count: 1280, value: '$210M', trend: '-3%' },
+    { segment: 'At-Risk Accounts', count: 87, value: '$34M', trend: '+8%' }
+  ];
+
+  var regionalPerf = [
+    { region: 'Americas', revenue: '$4.2B', growth: '+2.1%', margin: '14.2%', psa: '24%' },
+    { region: 'EMEA', revenue: '$1.8B', growth: '-1.4%', margin: '11.8%', psa: '18%' },
+    { region: 'APAC', revenue: '$1.0B', growth: '+6.3%', margin: '10.5%', psa: '12%' }
+  ];
+
+  var customerHealth = [
+    { name: 'Brookfield Properties', revenue: '$12.4M', nps: 72, risk: 'Low' },
+    { name: 'CBRE Group', revenue: '$9.8M', nps: 65, risk: 'Medium' },
+    { name: 'Prologis Inc.', revenue: '$8.2M', nps: 81, risk: 'Low' },
+    { name: 'Boston Properties', revenue: '$7.1M', nps: 44, risk: 'High' },
+    { name: 'Vornado Realty', revenue: '$6.5M', nps: 58, risk: 'Medium' }
+  ];
+
+  return (
+    <div className="flex">
+      <Sidebar levelLabel="Functional level" />
+      <div className="flex-1 min-w-0">
+        <div className="p-6 fade-in">
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-3xl font-bold text-purple-700">Welcome, Helen</h1>
+            <button onClick={function(){setShowAgent(true);}} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition-colors pulse-glow">
+              <Sparkles size={16}/> Ask Commercial Growth Agent
+            </button>
+          </div>
+
+          {/* Aftermarket Service Growth Objectives */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <h2 className="text-lg font-bold text-gray-900 mb-4">Aftermarket service growth objectives</h2>
+            <div className="flex items-center gap-8 mb-6 pb-4 border-b border-gray-100">
+              <div>
+                <p className="text-sm text-gray-500">Current service revenue</p>
+                <p className="text-3xl font-bold text-gray-900">$7B</p>
+                <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">2024 Actual</span>
+              </div>
+              <div className="flex-1 flex justify-center"><div className="h-1 w-32 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full"></div></div>
+              <div>
+                <p className="text-sm text-purple-600 font-semibold">Incremental aftermarket sales opportunity</p>
+                <p className="text-3xl font-bold text-purple-600">$1.2B</p>
+              </div>
+              <div className="flex-1 flex justify-center"><div className="h-1 w-32 bg-gradient-to-r from-purple-600 to-purple-800 rounded-full"></div></div>
+              <div>
+                <p className="text-sm text-gray-500">Target service revenue</p>
+                <p className="text-3xl font-bold text-gray-900">$8.2B</p>
+                <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">2027 Goal</span>
+              </div>
+            </div>
+
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-2 px-3 text-sm font-semibold text-gray-700">Growth revenue</th>
+                  <th className="text-center py-2 px-3 text-sm font-semibold text-gray-700">Current</th>
+                  <th className="text-center py-2 px-3 text-sm font-semibold text-gray-700">Target<br/><span className="text-[10px] font-normal text-gray-400">(McKinsey Benchmark)</span></th>
+                  <th className="text-right py-2 px-3 text-sm font-semibold text-gray-700">Incremental revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {growthMetrics.map(function(row, idx) {
+                  return (
+                    <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="py-3 px-3 text-sm text-purple-700 font-medium">{row.initiative}</td>
+                      <td className="py-3 px-3 text-sm text-center text-gray-600">{row.current}</td>
+                      <td className="py-3 px-3 text-sm text-center text-purple-600 font-semibold">{row.target}</td>
+                      <td className="py-3 px-3 text-sm text-right font-bold text-purple-600">{row.incremental}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Priority Initiatives from CEO */}
+          {priorities.length > 0 && (
+            <div className="bg-white rounded-xl border border-purple-200 p-6 mb-6">
+              <div className="flex items-center gap-2 mb-4">
+                <h2 className="text-lg font-bold text-gray-900">Priority Initiatives</h2>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">From CEO Strategic Plan</span>
+              </div>
+              <div className="space-y-3">
+                {priorities.map(function(item, idx) {
+                  var key = 'pri-' + idx;
+                  var isShared = !!sharedActions[key];
+                  var isExpanded = expandedInitiative === idx;
+                  return (
+                    <div key={idx} className="rounded-lg border border-gray-200 p-4 hover:border-purple-300 transition-colors">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 cursor-pointer" onClick={function(){setExpandedInitiative(isExpanded ? null : idx);}}>
+                          <div className="flex items-center gap-2">
+                            {isExpanded ? <ChevronDown size={14} className="text-gray-400"/> : <ChevronRight size={14} className="text-gray-400"/>}
+                            <p className="text-sm font-semibold text-gray-800">{item.action}</p>
+                          </div>
+                          {item.revenue && item.revenue !== '-' && <p className="text-xs text-purple-600 mt-1 ml-5">Incremental: {item.revenue}</p>}
+                        </div>
+                        <button disabled={isShared} onClick={function(){shareToExecution(item, idx);}} className={'px-3 py-1 rounded-md text-xs font-semibold transition-colors ' + (isShared ? 'bg-gray-100 text-gray-400 cursor-default' : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200')}>
+                          {isShared ? '✓ Shared' : 'Share'}
+                        </button>
+                      </div>
+                      {isExpanded && item.detail && <p className="text-sm text-gray-600 mt-2 ml-5">{item.detail}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Service Contract Pipeline */}
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            {pipeline.map(function(seg, idx) {
+              var borderColor = idx === 0 ? 'border-emerald-400' : idx === 1 ? 'border-blue-400' : 'border-red-400';
+              var textColor = idx === 0 ? 'text-emerald-600' : idx === 1 ? 'text-blue-600' : 'text-red-600';
+              return (
+                <div key={idx} className={'bg-white rounded-xl border-l-4 ' + borderColor + ' border border-gray-200 p-5'}>
+                  <p className="text-sm font-semibold text-gray-700">{seg.segment}</p>
+                  <p className="text-2xl font-bold text-gray-900 mt-1">{seg.value}</p>
+                  <div className="flex items-center justify-between mt-2">
+                    <p className="text-xs text-gray-500">{seg.count} contracts</p>
+                    <p className={'text-xs font-bold ' + textColor}>{seg.trend}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Regional Performance + Customer Health */}
+          <div className="grid grid-cols-2 gap-6 mb-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <h3 className="text-sm font-bold text-gray-900 mb-3">Regional Service Performance</h3>
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-200">
+                    <th className="text-left py-2 text-xs font-semibold text-gray-500">Region</th>
+                    <th className="text-right py-2 text-xs font-semibold text-gray-500">Revenue</th>
+                    <th className="text-right py-2 text-xs font-semibold text-gray-500">Growth</th>
+                    <th className="text-right py-2 text-xs font-semibold text-gray-500">Margin</th>
+                    <th className="text-right py-2 text-xs font-semibold text-gray-500">PSA %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {regionalPerf.map(function(r, idx) {
+                    return (
+                      <tr key={idx} className="border-b border-gray-100">
+                        <td className="py-2.5 text-sm font-medium text-gray-800">{r.region}</td>
+                        <td className="py-2.5 text-sm text-right text-gray-900">{r.revenue}</td>
+                        <td className={'py-2.5 text-sm text-right font-semibold ' + (r.growth.startsWith('-') ? 'text-red-500' : 'text-emerald-600')}>{r.growth}</td>
+                        <td className="py-2.5 text-sm text-right text-gray-900">{r.margin}</td>
+                        <td className="py-2.5 text-sm text-right text-gray-900">{r.psa}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <h3 className="text-sm font-bold text-gray-900 mb-3">Customer Health — Top Accounts</h3>
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-200">
+                    <th className="text-left py-2 text-xs font-semibold text-gray-500">Account</th>
+                    <th className="text-right py-2 text-xs font-semibold text-gray-500">Revenue</th>
+                    <th className="text-right py-2 text-xs font-semibold text-gray-500">NPS</th>
+                    <th className="text-right py-2 text-xs font-semibold text-gray-500">Risk</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {customerHealth.map(function(c, idx) {
+                    var riskColor = c.risk === 'Low' ? 'bg-emerald-50 text-emerald-700' : c.risk === 'Medium' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700';
+                    return (
+                      <tr key={idx} className="border-b border-gray-100">
+                        <td className="py-2.5 text-sm font-medium text-gray-800">{c.name}</td>
+                        <td className="py-2.5 text-sm text-right text-gray-900">{c.revenue}</td>
+                        <td className="py-2.5 text-sm text-right text-gray-900">{c.nps}</td>
+                        <td className="py-2.5 text-right"><span className={'px-2 py-0.5 rounded text-[10px] font-bold ' + riskColor}>{c.risk}</span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Commercial Growth Agent Modal */}
+      <BaseModal isOpen={showAgent} onClose={function(){setShowAgent(false);}} zIndex={250}>
+        <BaseModalContent className="w-full max-w-2xl" onClick={function(e){e.stopPropagation();}} onClose={function(){setShowAgent(false);}}>
+          <div style={{height:'70vh'}}>
+            <VeraChat
+              title="Commercial Growth Agent"
+              welcomeMessage="Hello Helen, I'm your Commercial Growth Agent! I can help forecast service attach rates, identify PSA conversion targets, and model regional margin improvements."
+              examplePrompts={['Forecast L&M attach rate improvement to 35%', 'Identify top 20 PSA conversion targets', 'Model service margin by region', 'Which at-risk accounts need immediate attention?']}
+              placeholder="Ask about aftermarket growth..."
+            />
+          </div>
+        </BaseModalContent>
+      </BaseModal>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB 3: EXECUTION LEVEL — Sales Rep (Jeri)
+   ═══════════════════════════════════════════════════════════════════════ */
+function ExecutionLevel() {
+  var [showAgent, setShowAgent] = useState(false);
+  var [timePeriod, setTimePeriod] = useState('Quarterly');
+  var [priorities, setPriorities] = useState([]);
+  var [actionItems, setActionItems] = useState({});
+  var [generatingFor, setGeneratingFor] = useState(null);
+  var [expandedInitiative, setExpandedInitiative] = useState(null);
+
+  useEffect(function() {
+    loadPriorities();
+    try {
+      var saved = JSON.parse(localStorage.getItem('trajectory_execution_actions') || '{}');
+      setActionItems(saved);
+    } catch(e) {}
+  }, []);
+
+  function loadPriorities() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('trajectory_execution_priorities') || '[]');
+      var seen = {};
+      var unique = raw.filter(function(item) {
+        if (seen[item.action]) return false;
+        seen[item.action] = true;
+        return true;
+      });
+      if (unique.length !== raw.length) {
+        localStorage.setItem('trajectory_execution_priorities', JSON.stringify(unique));
+      }
+      setPriorities(unique);
+    } catch(e) {}
+  }
+
+  var defaultActionMap = {
+    'Portfolio optimization through M&A': [
+      { task: 'Map acquisition targets in HVAC controls segment with revenue above $50M', owner: 'Jeri (Sales)', due: '2026-04-15', status: 'Not Started' },
+      { task: 'Prepare competitive landscape brief for top 5 building automation vendors', owner: 'Market Intel Team', due: '2026-04-01', status: 'Not Started' },
+      { task: 'Schedule discovery calls with 3 potential integration partners', owner: 'Jeri (Sales)', due: '2026-03-28', status: 'Not Started' }
+    ],
+    'Unlock from operating model': [
+      { task: 'Pilot AI dispatch scheduling in Southeast region (200 technicians)', owner: 'Regional Ops Lead', due: '2026-05-01', status: 'Not Started' },
+      { task: 'Analyze service center consolidation impact on SLA compliance', owner: 'Operations Analytics', due: '2026-04-10', status: 'Not Started' },
+      { task: 'Benchmark technician utilization rates across top 5 districts', owner: 'Jeri (Sales)', due: '2026-03-31', status: 'Not Started' }
+    ],
+    'Digital and analytics capabilities': [
+      { task: 'Identify 50 pilot sites for OpenBlue AI deployment in commercial buildings', owner: 'Jeri (Sales)', due: '2026-04-20', status: 'Not Started' },
+      { task: 'Build digital twin ROI calculator for enterprise sales presentations', owner: 'Product Marketing', due: '2026-04-15', status: 'Not Started' },
+      { task: 'Train sales team on connected buildings value proposition', owner: 'Enablement Lead', due: '2026-04-05', status: 'Not Started' }
+    ],
+    'Aftermarket service expansion': [
+      { task: 'Run L&M attach rate campaign for top 100 equipment-only accounts', owner: 'Jeri (Sales)', due: '2026-04-10', status: 'Not Started' },
+      { task: 'Create PSA conversion playbook with pricing tiers and ROI models', owner: 'Product Management', due: '2026-04-01', status: 'Not Started' },
+      { task: 'Launch connected service pilot with 20 premium accounts', owner: 'Jeri (Sales)', due: '2026-05-01', status: 'Not Started' }
+    ],
+    'Sustainability and decarbonization': [
+      { task: 'Compile target list of 30 LEED-pursuing commercial buildings in territory', owner: 'Jeri (Sales)', due: '2026-04-08', status: 'Not Started' },
+      { task: 'Develop retrofit-as-a-service proposal template with financing options', owner: 'Solutions Engineering', due: '2026-04-20', status: 'Not Started' },
+      { task: 'Schedule carbon audit workshops with top 10 facility management clients', owner: 'Jeri (Sales)', due: '2026-04-15', status: 'Not Started' }
+    ]
+  };
+
+  function generateDefaultActions(actionText) {
+    if (defaultActionMap[actionText]) return defaultActionMap[actionText];
+    return [
+      { task: 'Analyze opportunity scope and define measurable targets for ' + actionText, owner: 'Jeri (Sales)', due: '2026-04-10', status: 'Not Started' },
+      { task: 'Coordinate with regional team to align execution plan', owner: 'Regional Lead', due: '2026-04-15', status: 'Not Started' },
+      { task: 'Report progress and blockers to VP Aftermarket', owner: 'Jeri (Sales)', due: '2026-04-30', status: 'Not Started' }
+    ];
+  }
+
+  function createActionItemsFor(item, idx) {
+    var key = 'exec-' + idx;
+    if (actionItems[key]) return;
+    setGeneratingFor(idx);
+    setTimeout(function() {
+      var tasks = generateDefaultActions(item.action);
+      var newActions = Object.assign({}, actionItems);
+      newActions[key] = tasks;
+      setActionItems(newActions);
+      localStorage.setItem('trajectory_execution_actions', JSON.stringify(newActions));
+      setGeneratingFor(null);
+      setExpandedInitiative(idx);
+    }, 2000);
+  }
+
+  var serviceGoals = [
+    { initiative: 'L&M — Increase L&M sales', current: '$50,000', remaining: '$85,000', target: '$135,000', highlight: false },
+    { initiative: 'Next service to sell initiative', current: '$50,000', remaining: '$85,000', target: '$135,000', highlight: true },
+    { initiative: 'PSA — Increase service contract penetration', current: '$70,000', remaining: '$51,000', target: '$121,000', highlight: false }
+  ];
+
+  var topContracts = [
+    { account: 'Brookfield — Midtown Tower', type: 'PSA Renewal', value: '$24,000', probability: '85%', nextStep: 'Final proposal review' },
+    { account: 'CBRE — Logistics Park East', type: 'L&M Upsell', value: '$18,500', probability: '72%', nextStep: 'Site assessment scheduled' },
+    { account: 'Boston Props — Financial Dist.', type: 'Connected Svc', value: '$31,000', probability: '60%', nextStep: 'Digital twin demo' },
+    { account: 'Prologis — Distribution Hub', type: 'PSA New', value: '$15,200', probability: '90%', nextStep: 'Contract signing' },
+    { account: 'Vornado — Office Complex', type: 'L&M Attach', value: '$12,800', probability: '65%', nextStep: 'Needs analysis meeting' }
+  ];
+
+  return (
+    <div className="flex">
+      <Sidebar levelLabel="Execution level" />
+      <div className="flex-1 min-w-0">
+        <div className="p-6 fade-in">
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-3xl font-bold text-purple-700">Welcome, Jeri</h1>
+            <button onClick={function(){setShowAgent(true);}} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition-colors pulse-glow">
+              <Sparkles size={16}/> Ask Sales Agent
+            </button>
+          </div>
+
+          {/* Aftermarket Service Goals */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <h2 className="text-lg font-bold text-gray-900">Aftermarket service goals</h2>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">Prioritization from Helen</span>
+              </div>
+              <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
+                {['Annual', 'Quarterly', 'Monthly'].map(function(period) {
+                  return <button key={period} onClick={function(){setTimePeriod(period);}} className={'px-3 py-1.5 rounded-md text-xs font-medium transition-colors ' + (timePeriod === period ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}>{period}</button>;
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-8 mb-5 pb-4 border-b border-gray-100">
+              <div className="text-center">
+                <p className="text-sm text-gray-500">PSA</p>
+                <p className="text-2xl font-bold text-gray-900">$100,000</p>
+              </div>
+              <div className="text-center">
+                <p className="text-sm text-gray-500">L&M</p>
+                <p className="text-2xl font-bold text-gray-900">$100,000</p>
+              </div>
+              <div className="text-center">
+                <p className="text-sm text-gray-500">Total revenue/sales</p>
+                <p className="text-2xl font-bold text-gray-900">$200,000</p>
+              </div>
+              <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">50/50 product-service mix</span>
+            </div>
+
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-2 px-3 text-sm font-semibold text-gray-700">Initiative</th>
+                  <th className="text-right py-2 px-3 text-sm font-semibold text-gray-700">Current</th>
+                  <th className="text-right py-2 px-3 text-sm font-semibold text-gray-700">Remaining</th>
+                  <th className="text-right py-2 px-3 text-sm font-semibold text-gray-700">Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                {serviceGoals.map(function(goal, idx) {
+                  return (
+                    <tr key={idx} className={'border-b border-gray-100 ' + (goal.highlight ? 'bg-purple-50/50' : 'hover:bg-gray-50')}>
+                      <td className={'py-3 px-3 text-sm ' + (goal.highlight ? 'text-purple-700 font-semibold italic' : 'text-gray-800')}>
+                        {goal.highlight ? <ChevronDown size={14} className="inline mr-1 text-purple-400"/> : <ChevronRight size={14} className="inline mr-1 text-gray-400"/>}
+                        {goal.initiative}
+                      </td>
+                      <td className={'py-3 px-3 text-sm text-right ' + (goal.highlight ? 'text-purple-600 font-semibold' : '')}>{goal.current}</td>
+                      <td className={'py-3 px-3 text-sm text-right ' + (goal.highlight ? 'text-purple-600 font-semibold' : '')}>{goal.remaining}</td>
+                      <td className={'py-3 px-3 text-sm text-right ' + (goal.highlight ? 'text-purple-600 font-semibold' : '')}>{goal.target}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Priority Initiatives from Helen */}
+          {priorities.length > 0 && (
+            <div className="bg-white rounded-xl border border-purple-200 p-6 mb-6">
+              <div className="flex items-center gap-2 mb-4">
+                <h2 className="text-lg font-bold text-gray-900">Priority Initiatives</h2>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">From VP Aftermarket — Helen</span>
+              </div>
+              <div className="space-y-3">
+                {priorities.map(function(item, idx) {
+                  var key = 'exec-' + idx;
+                  var hasActions = !!actionItems[key];
+                  var isGenerating = generatingFor === idx;
+                  var isExpanded = expandedInitiative === idx;
+                  return (
+                    <div key={idx} className="rounded-lg border border-gray-200 p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 cursor-pointer" onClick={function(){setExpandedInitiative(isExpanded ? null : idx);}}>
+                          <div className="flex items-center gap-2">
+                            {isExpanded ? <ChevronDown size={14} className="text-gray-400"/> : <ChevronRight size={14} className="text-gray-400"/>}
+                            <p className="text-sm font-semibold text-gray-800">{item.action}</p>
+                          </div>
+                          {item.revenue && item.revenue !== '-' && <p className="text-xs text-purple-600 mt-1 ml-5">Revenue target: {item.revenue}</p>}
+                          <p className="text-xs text-gray-500 mt-0.5 ml-5">Source: {item.source}</p>
+                        </div>
+                        <button disabled={hasActions || isGenerating} onClick={function(){createActionItemsFor(item, idx);}} className={'px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ' + (hasActions ? 'bg-emerald-50 text-emerald-600 cursor-default border border-emerald-200' : isGenerating ? 'bg-purple-100 text-purple-500 cursor-wait' : 'bg-purple-600 text-white hover:bg-purple-700')}>
+                          {hasActions ? '✓ Actions Created' : isGenerating ? 'Generating...' : 'Create Action Items'}
+                        </button>
+                      </div>
+                      {isGenerating && (
+                        <div className="mt-3 ml-5 flex items-center gap-2">
+                          <div className="h-4 w-4 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></div>
+                          <p className="text-xs text-purple-600">AI is generating action items for your team...</p>
+                        </div>
+                      )}
+                      {isExpanded && hasActions && (
+                        <div className="mt-3 ml-5">
+                          <table className="w-full">
+                            <thead>
+                              <tr className="border-b border-gray-200">
+                                <th className="text-left py-1.5 text-xs font-semibold text-gray-500">Task</th>
+                                <th className="text-left py-1.5 text-xs font-semibold text-gray-500 w-36">Owner</th>
+                                <th className="text-left py-1.5 text-xs font-semibold text-gray-500 w-28">Due</th>
+                                <th className="text-left py-1.5 text-xs font-semibold text-gray-500 w-24">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {actionItems[key].map(function(task, ti) {
+                                return (
+                                  <tr key={ti} className="border-b border-gray-100">
+                                    <td className="py-2 text-xs text-gray-700">{task.task}</td>
+                                    <td className="py-2 text-xs text-gray-600">{task.owner}</td>
+                                    <td className="py-2 text-xs text-gray-600">{task.due}</td>
+                                    <td className="py-2"><span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500">{task.status}</span></td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Top Contracts to Close */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <h2 className="text-lg font-bold text-gray-900 mb-4">Top Contracts to Close</h2>
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Account</th>
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Type</th>
+                  <th className="text-right py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Value</th>
+                  <th className="text-right py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Probability</th>
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Next Step</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topContracts.map(function(c, idx) {
+                  return (
+                    <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="py-3 px-3 text-sm font-medium text-gray-800">{c.account}</td>
+                      <td className="py-3 px-3"><span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700">{c.type}</span></td>
+                      <td className="py-3 px-3 text-sm text-right font-semibold text-gray-900">{c.value}</td>
+                      <td className="py-3 px-3 text-sm text-right text-gray-600">{c.probability}</td>
+                      <td className="py-3 px-3 text-xs text-gray-600">{c.nextStep}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Sales Agent Modal */}
+      <BaseModal isOpen={showAgent} onClose={function(){setShowAgent(false);}} zIndex={250}>
+        <BaseModalContent className="w-full max-w-4xl" onClick={function(e){e.stopPropagation();}} onClose={function(){setShowAgent(false);}}>
+          <div style={{height:'75vh'}} className="flex">
+            {/* Knowledge Graph Placeholder */}
+            <div className="w-1/2 border-r border-gray-200 flex flex-col">
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <button className="text-xs text-gray-400 cursor-default">&larr;</button>
+                  <p className="text-sm font-bold text-gray-900">Sales Agent</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button className="px-2.5 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600">Graph</button>
+                  <button className="px-2.5 py-1 rounded text-xs font-medium text-gray-400">Table</button>
+                </div>
+              </div>
+              <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-[#1a1a2e] to-[#2d1b4e] rounded-bl-xl">
+                <div className="text-center">
+                  <div className="mx-auto w-32 h-32 rounded-full bg-gradient-to-br from-purple-500/40 to-purple-800/60 blur-sm mb-4"></div>
+                  <p className="text-lg font-bold text-white">The graph awaits...</p>
+                  <p className="text-xs text-white/60 mt-1">No knowledge to show just yet.</p>
+                  <p className="text-xs text-white/50">Ask a question to get started — or try refining your query.</p>
+                  <button className="mt-4 px-4 py-2 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 transition-colors">Ask a Different Question &gt;</button>
+                </div>
+              </div>
+            </div>
+            {/* AI Analytics Engine */}
+            <div className="w-1/2 flex flex-col">
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-bold text-gray-900">AI Analytics Engine</p>
+                  <p className="text-[10px] text-gray-500">Current: Jeri</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button className="p-1.5 rounded hover:bg-gray-100 text-gray-400">:</button>
+                  <button className="p-1.5 rounded hover:bg-gray-100 text-gray-400">+</button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="text-center mb-6">
+                  <p className="text-xl font-bold text-gray-900">Hello Jeri, I'm your Sales Agent!</p>
+                  <p className="text-sm text-gray-500 mt-2">I can help answer your questions or provide insights based on your data!</p>
+                  <p className="text-sm text-gray-500 mt-1">I can generate visuals, analyze data or answer general questions</p>
+                </div>
+                <div className="space-y-2">
+                  <button className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-700 hover:bg-gray-50 transition-colors">How are we trending compared to last quarter?</button>
+                  <button className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-700 hover:bg-gray-50 transition-colors">Summarize the top 10 next contracts to sell.</button>
+                </div>
+              </div>
+              <div className="p-3 border-t border-gray-200">
+                <input type="text" placeholder="Ask or input / use skills" className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none" />
+              </div>
+            </div>
+          </div>
+        </BaseModalContent>
+      </BaseModal>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   APP — Main Shell with Tab Navigation
+   ═══════════════════════════════════════════════════════════════════════ */
+function App() {
+  var [page, setPage] = useState('strategic');
+  var tabs = [
+    { id: 'strategic', label: 'Strategic Level', sub: 'CEO — Joakim', gradient: 'from-purple-600 to-violet-700', icon: Target },
+    { id: 'functional', label: 'Functional Level', sub: 'VP Aftermarket — Helen', gradient: 'from-blue-600 to-indigo-700', icon: Layers },
+    { id: 'execution', label: 'Execution Level', sub: 'Sales Rep — Jeri', gradient: 'from-emerald-600 to-teal-700', icon: Zap }
+  ];
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Top Header */}
+      <div className="bg-white border-b border-gray-200 shadow-sm" style={{position:'sticky',top:0,zIndex:100}}>
+        <div className="max-w-[1600px] mx-auto px-4 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-purple-600 to-violet-800 flex items-center justify-center"><span className="text-white font-bold text-[11px]">TP</span></div>
+              <div>
+                <p className="text-sm font-bold text-gray-900" style={{fontStyle:'italic'}}>Trajectory Platform.</p>
+                <p className="text-[10px] text-gray-500">Built with Intelligence.</p>
+              </div>
+            </div>
+            <div className="h-6 w-px bg-gray-200 mx-1"></div>
+            <div className="flex items-center gap-1">
+              {tabs.map(function(t) {
+                return (
+                  <button key={t.id} onClick={function(){setPage(t.id);}} className={'px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ' + (page === t.id ? 'bg-gradient-to-r ' + t.gradient + ' text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100')}>
+                    <t.icon size={13}/> {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 text-[10px] font-bold">DEMO</span>
+            <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold">EcliptOS Vera Platform</span>
+            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center ml-2">
+              <span className="text-white text-xs font-bold">{page === 'strategic' ? 'J' : page === 'functional' ? 'H' : 'JR'}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-[1600px] mx-auto">
+        {page === 'strategic' && <StrategicLevel />}
+        {page === 'functional' && <FunctionalLevel />}
+        {page === 'execution' && <ExecutionLevel />}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
