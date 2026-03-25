@@ -1,0 +1,25 @@
+equipment_id,cust_id,equipment_type,manufacturer,model,install_date,warranty_expiry,service_status,age_years,efficiency_rating,connected_iot
+EQ-1001-001,1001,Chiller,York/JCI,YVAA,2019-03-15,2024-03-14,Under Contract,6,0.88,Yes
+EQ-1001-002,1001,AHU,JCI Metasys,NAE5510,2020-06-01,2025-05-31,Under Contract,5,0.91,Yes
+EQ-1001-003,1001,Rooftop Unit,York/JCI,ZR061,2017-08-20,2022-08-19,Under Contract,8,0.82,No
+EQ-1001-004,1001,BMS Controller,JCI Metasys,NAE5520,2021-01-10,2026-01-09,Under Contract,4,0.94,Yes
+EQ-1002-001,1002,Chiller,York/JCI,YK,2018-05-12,2023-05-11,Under Contract,7,0.85,No
+EQ-1002-002,1002,Fire Panel,Simplex/JCI,4100ES,2020-09-01,2025-08-31,Under Contract,5,0.93,Yes
+EQ-1002-003,1002,VAV Controller,JCI Metasys,FEC2611,2019-11-15,2024-11-14,Under Contract,6,0.87,Yes
+EQ-1003-001,1003,Industrial Chiller,York/JCI,YCAL,2020-02-20,2025-02-19,Under Contract,5,0.90,No
+EQ-1003-002,1003,Refrigeration Unit,Frick/JCI,RWF2,2018-07-10,2023-07-09,Under Contract,7,0.83,No
+EQ-1004-001,1004,Chiller,York/JCI,YVWA,2019-09-05,2024-09-04,Under Contract,6,0.86,No
+EQ-1004-002,1004,BMS,JCI Metasys,ADX10,2021-04-15,2026-04-14,Under Contract,4,0.92,Yes
+EQ-1006-001,1006,Rooftop Unit,York/JCI,ZR061,2018-03-01,2023-02-28,Under Contract,7,0.84,No
+EQ-1006-002,1006,Chiller,York/JCI,YVAA,2020-08-15,2025-08-14,Under Contract,5,0.91,Yes
+EQ-1006-003,1006,Energy Mgmt,OpenBlue/JCI,EMS500,2025-02-01,2028-01-31,Under Contract,0,0.98,Yes
+EQ-1009-001,1009,Chiller,York/JCI,YK,2019-06-20,2024-06-19,Under Contract,6,0.87,No
+EQ-1009-002,1009,AHU,JCI Metasys,NAE5510,2020-12-01,2025-11-30,Under Contract,5,0.90,Yes
+EQ-1009-003,1009,Digital Twin,OpenBlue/JCI,DT200,2025-03-01,2028-02-28,Under Contract,0,0.99,Yes
+EQ-1011-001,1011,Chiller,York/JCI,YCIV,2019-01-15,2024-01-14,Under Contract,6,0.86,No
+EQ-1011-002,1011,AHU,JCI Metasys,NAE5510,2020-04-01,2025-03-31,Under Contract,5,0.89,Yes
+EQ-1016-001,1016,Chiller,York/JCI,YVAA,2020-07-10,2025-07-09,Under Contract,5,0.92,Yes
+EQ-1016-002,1016,Smart Hub,OpenBlue/JCI,SH100,2025-01-15,2028-01-14,Under Contract,0,0.97,Yes
+EQ-1025-001,1025,Chiller,York/JCI,YCAL,2016-03-20,2021-03-19,At-Risk,9,0.72,No
+EQ-1025-002,1025,AHU,Legacy,RTU-200,2015-08-10,2020-08-09,At-Risk,10,0.68,No
+EQ-1030-001,1030,Chiller,York/JCI,YK,2014-05-01,2019-04-30,Expired,11,0.65,No

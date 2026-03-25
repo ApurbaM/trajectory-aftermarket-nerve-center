@@ -1,0 +1,31 @@
+cust_id,customer_name,building_type,region,country,city,account_manager,account_tier,contract_status,equipment_count,sqft_managed,continued_business
+1001,Brookfield Properties,Commercial Office,Americas,US,New York,Sarah Chen,Platinum,Active,342,4200000,Continued Business
+1002,CBRE Group,Mixed Use,Americas,US,Los Angeles,Marcus Rodriguez,Platinum,Active,285,3800000,Continued Business
+1003,Prologis Inc.,Industrial/Logistics,Americas,US,San Francisco,Sarah Chen,Gold,Active,198,6200000,Continued Business
+1004,Boston Properties,Commercial Office,Americas,US,Boston,James Walker,Gold,Active,156,2100000,Continued Business
+1005,Vornado Realty Trust,Commercial Office,Americas,US,New York,Marcus Rodriguez,Silver,Active,124,1800000,Continued Business
+1006,Simon Property Group,Retail,Americas,US,Indianapolis,James Walker,Platinum,Active,410,5600000,Continued Business
+1007,SL Green Realty,Commercial Office,Americas,US,New York,Sarah Chen,Gold,Active,89,1200000,Continued Business
+1008,Kilroy Realty,Life Science/Office,Americas,US,San Diego,Marcus Rodriguez,Silver,Active,76,980000,Continued Business
+1009,Hines,Mixed Use,Americas,US,Houston,James Walker,Platinum,Active,312,4800000,Continued Business
+1010,Tishman Speyer,Commercial Office,Americas,US,New York,Sarah Chen,Gold,Active,178,2400000,Continued Business
+1011,Unibail-Rodamco-Westfield,Retail,EMEA,FR,Paris,Pierre Dubois,Platinum,Active,380,4100000,Continued Business
+1012,British Land,Commercial Office,EMEA,GB,London,Emma Thompson,Gold,Active,145,1900000,Continued Business
+1013,Vonovia SE,Residential,EMEA,DE,Berlin,Klaus Mueller,Silver,Active,520,3200000,Continued Business
+1014,Gecina,Commercial Office,EMEA,FR,Paris,Pierre Dubois,Gold,Active,98,1100000,Continued Business
+1015,Derwent London,Commercial Office,EMEA,GB,London,Emma Thompson,Silver,Active,67,780000,Continued Business
+1016,Mitsui Fudosan,Mixed Use,APAC,JP,Tokyo,Yuki Tanaka,Platinum,Active,290,3600000,Continued Business
+1017,CapitaLand,Mixed Use,APAC,SG,Singapore,Liam Ng,Gold,Active,215,2800000,Continued Business
+1018,Link REIT,Retail,APAC,HK,Hong Kong,Yuki Tanaka,Gold,Active,178,2100000,Continued Business
+1019,Swire Properties,Commercial Office,APAC,HK,Hong Kong,Liam Ng,Silver,Active,134,1600000,Continued Business
+1020,Lendlease,Mixed Use,APAC,AU,Sydney,Yuki Tanaka,Silver,Active,112,1400000,Continued Business
+1021,JBG SMITH Properties,Mixed Use,Americas,US,Washington DC,James Walker,Silver,Active,95,1100000,Continued Business
+1022,Regency Centers,Retail,Americas,US,Jacksonville,Marcus Rodriguez,Silver,Active,188,2600000,Continued Business
+1023,Brandywine Realty Trust,Commercial Office,Americas,US,Philadelphia,Sarah Chen,Silver,Active,72,890000,Continued Business
+1024,Piedmont Office Realty,Commercial Office,Americas,US,Atlanta,James Walker,Bronze,Active,58,720000,Continued Business
+1025,Columbia Property Trust,Commercial Office,Americas,US,Atlanta,Marcus Rodriguez,Bronze,At-Risk,45,580000,Continued Business
+1026,Paramount Group,Commercial Office,Americas,US,New York,Sarah Chen,Gold,Active,110,1500000,Continued Business
+1027,Aldar Properties,Mixed Use,EMEA,AE,Abu Dhabi,Pierre Dubois,Gold,Active,165,2200000,Continued Business
+1028,Keppel REIT,Commercial Office,APAC,SG,Singapore,Liam Ng,Silver,Active,88,1050000,Continued Business
+1029,Charter Hall Group,Commercial Office,APAC,AU,Sydney,Yuki Tanaka,Silver,Active,96,1200000,Continued Business
+1030,Hammerson PLC,Retail,EMEA,GB,London,Emma Thompson,Bronze,At-Risk,62,840000,Lost customer

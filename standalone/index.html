@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trajectory Platform — Command View (EcliptOS Vera)</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .animate-spin { animation: spin 1s linear infinite; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.4s ease-out; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+var { useState, useEffect, useRef, useCallback } = React;
+
+var VERA_HUB_URL = 'http://localhost:3000';
+var GRAPHQL_URL = 'http://localhost:4010/graphql';
+
+/* ─── Icons ─────────────────────────────────────────────────────────── */
+function I(d, props) {
+  var p = props || {};
+  return <svg xmlns="http://www.w3.org/2000/svg" width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className||''}>{d}</svg>;
+}
+function Sparkles(p){return I([<path key="a" d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>],p);}
+function Target(p){return I([<circle key="a" cx="12" cy="12" r="10"/>,<circle key="b" cx="12" cy="12" r="6"/>,<circle key="c" cx="12" cy="12" r="2"/>],p);}
+function Layers(p){return I([<path key="a" d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>,<path key="b" d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>,<path key="c" d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>],p);}
+function Zap(p){return I([<polygon key="a" points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>],p);}
+function XIcon(p){return I([<path key="a" d="M18 6 6 18"/>,<path key="b" d="m6 6 12 12"/>],p);}
+function BarChart3(p){return I([<path key="a" d="M3 3v18h18"/>,<path key="b" d="M18 17V9"/>,<path key="c" d="M13 17V5"/>,<path key="d" d="M8 17v-3"/>],p);}
+function TrendingUp(p){return I([<polyline key="a" points="22 7 13.5 15.5 8.5 10.5 2 17"/>,<polyline key="b" points="16 7 22 7 22 13"/>],p);}
+function AlertTriangle(p){return I([<path key="a" d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>,<line key="b" x1="12" x2="12" y1="9" y2="13"/>,<line key="c" x1="12" x2="12.01" y1="17" y2="17"/>],p);}
+
+/* ─── Modals ────────────────────────────────────────────────────────── */
+function BaseModal(props) {
+  if (!props.isOpen) return null;
+  return <div className="fixed inset-0 flex items-center justify-center p-4" style={{zIndex: props.zIndex||200}} onClick={props.onClose}><div className="absolute inset-0 bg-black/40"/><div className="relative z-10 w-full flex justify-center">{props.children}</div></div>;
+}
+function BaseModalContent(props) {
+  return (
+    <div className={"bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-hidden " + (props.className||'')} onClick={props.onClick}>
+      <div style={{display:'flex',justifyContent:'flex-end',position:'sticky',top:0,zIndex:10}}>
+        {props.onClose && <button onClick={props.onClose} className="m-2 p-1 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800"><XIcon size={18}/></button>}
+      </div>
+      {props.children}
+    </div>
+  );
+}
+
+/* ─── VeraChat (connects to Vera Hub backend) ──────────────────────── */
+function VeraChat(props) {
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState('');
+  var [isLoading, setIsLoading] = useState(false);
+  var messagesEndRef = useRef(null);
+
+  function scrollToBottom() {
+    if (messagesEndRef.current) messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+  }
+  useEffect(scrollToBottom, [messages]);
+
+  function sendMessage(text) {
+    if (!text.trim()) return;
+    var userMsg = { role: 'user', content: text };
+    var newMessages = messages.concat([userMsg]);
+    setMessages(newMessages);
+    setInput('');
+    setIsLoading(true);
+
+    var body = {
+      messages: newMessages.map(function(m) { return { role: m.role, content: m.content }; }),
+      systemPrompt: props.systemPrompt || ''
+    };
+
+    fetch(VERA_HUB_URL + '/api/chat/' + (props.agentId || 'knowledge:graph-explorer'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    .then(function(response) {
+      if (!response.ok) throw new Error('Chat API returned ' + response.status);
+      return response.text();
+    })
+    .then(function(text) {
+      setMessages(function(prev) { return prev.concat([{ role: 'assistant', content: text }]); });
+      setIsLoading(false);
+    })
+    .catch(function(err) {
+      setMessages(function(prev) { return prev.concat([{ role: 'assistant', content: 'Chat requires Vera Hub backend connection. Run setup-trajectory.sh to enable full AI chat. (' + err.message + ')' }]); });
+      setIsLoading(false);
+    });
+  }
+
+  return (
+    <div className="h-full flex flex-col bg-white rounded-lg border border-gray-200">
+      <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+        <div className="h-7 w-7 rounded-full bg-purple-100 flex items-center justify-center"><Sparkles className="h-3.5 w-3.5 text-purple-700" /></div>
+        <div>
+          <p className="text-sm font-bold text-gray-900">{props.title}</p>
+          <p className="text-[10px] text-gray-500">Connected to EcliptOS Vera</p>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4">
+        {messages.length === 0 && (
+          <div>
+            <p className="text-sm text-gray-600 mb-4">{props.welcomeMessage}</p>
+            <p className="text-xs font-semibold text-gray-500 mb-2">Try asking:</p>
+            <div className="flex flex-wrap gap-2">
+              {(props.examplePrompts || []).map(function(prompt, i) {
+                return <button key={i} onClick={function() { sendMessage(prompt); }} className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50">{prompt}</button>;
+              })}
+            </div>
+          </div>
+        )}
+        {messages.map(function(msg, i) {
+          return (
+            <div key={i} className={'mb-3 ' + (msg.role === 'user' ? 'text-right' : '')}>
+              <div className={'inline-block max-w-[80%] px-3 py-2 rounded-lg text-sm ' + (msg.role === 'user' ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-800')}>
+                {msg.content}
+              </div>
+            </div>
+          );
+        })}
+        {isLoading && <div className="flex items-center gap-2 mb-3"><div className="h-4 w-4 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></div><p className="text-xs text-purple-600">Thinking...</p></div>}
+        <div ref={messagesEndRef}/>
+      </div>
+      <div className="p-3 border-t border-gray-200">
+        <input type="text" value={input} onChange={function(e){setInput(e.target.value);}} placeholder={props.placeholder || 'Ask or input / use skills'} className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none" onKeyDown={function(e) { if (e.key === 'Enter' && !isLoading) sendMessage(input); }} />
+      </div>
+    </div>
+  );
+}
+
+/* ─── Live Data Card ────────────────────────────────────────────────── */
+function LiveDataCard(props) {
+  var [data, setData] = useState(null);
+  var [loading, setLoading] = useState(true);
+  var [error, setError] = useState(null);
+
+  useEffect(function() {
+    setLoading(true);
+    var query = '{ si_trajectory { executeSQL(query: "' + props.sql.replace(/"/g, '\\"') + '") { success rows } } }';
+    fetch(GRAPHQL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: query }) })
+    .then(function(r) { return r.json(); })
+    .then(function(result) {
+      if (result.data && result.data.si_trajectory) {
+        setData(JSON.parse(result.data.si_trajectory.executeSQL.rows || '[]'));
+      } else {
+        setError('No data returned');
+      }
+      setLoading(false);
+    })
+    .catch(function(err) { setError(err.message); setLoading(false); });
+  }, [props.sql]);
+
+  if (loading) return <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4"><div className="flex items-center gap-2"><div className="h-4 w-4 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></div><p className="text-sm text-gray-500">Loading {props.title}...</p></div></div>;
+  if (error) return <div className="bg-white rounded-xl border border-amber-200 p-6 mb-4 bg-amber-50"><p className="text-sm font-semibold text-gray-900 mb-1">{props.title}</p><p className="text-xs text-amber-700">Data unavailable — run setup-trajectory.sh first. ({error})</p></div>;
+  if (!data || data.length === 0) return null;
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4">
+      <div className="flex items-center gap-2 mb-3">
+        <h3 className="text-sm font-bold text-gray-900">{props.title}</h3>
+        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">LIVE</span>
+      </div>
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-gray-200">
+            {props.columns.map(function(col, i) { return <th key={i} className={'py-2 px-2 text-xs font-semibold text-gray-500 uppercase tracking-wide ' + (col.align === 'right' ? 'text-right' : 'text-left')}>{col.header}</th>; })}
+          </tr>
+        </thead>
+        <tbody>
+          {data.map(function(row, ri) {
+            return (
+              <tr key={ri} className="border-b border-gray-100 hover:bg-gray-50">
+                {props.columns.map(function(col, ci) {
+                  var val = row[col.accessor];
+                  if (col.format) val = col.format(val);
+                  return <td key={ci} className={'py-2.5 px-2 text-sm ' + (ci === 0 ? 'font-medium text-gray-800' : 'text-gray-600') + (col.align === 'right' ? ' text-right' : '')}>{val}</td>;
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   STRATEGIC VIEW
+   ═══════════════════════════════════════════════════════════════════════ */
+function StrategicView() {
+  var [showAgent, setShowAgent] = useState(false);
+  return (
+    <div className="p-6 fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold text-purple-700">Welcome, Joakim</h1>
+        <button onClick={function(){setShowAgent(true);}} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700">
+          <Sparkles size={16}/> Ask Strategy Agent
+        </button>
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4">
+        <h2 className="text-lg font-bold text-gray-900 mb-4">Value Creation Overview</h2>
+        <div className="flex items-center gap-8 pb-4 border-b border-gray-100">
+          <div><p className="text-sm text-gray-500">Baseline</p><p className="text-3xl font-bold">$25.9B</p></div>
+          <div className="flex-1 flex justify-center"><div className="h-1 w-24 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full"></div></div>
+          <div><p className="text-sm text-purple-600 font-semibold">Opportunity</p><p className="text-3xl font-bold text-purple-600">$5.3B</p></div>
+          <div className="flex-1 flex justify-center"><div className="h-1 w-24 bg-gradient-to-r from-purple-600 to-purple-800 rounded-full"></div></div>
+          <div><p className="text-sm text-gray-500">Target 2027</p><p className="text-3xl font-bold">$31.3B</p></div>
+        </div>
+        <div className="grid grid-cols-3 gap-3 mt-4">
+          <div className="text-center p-3 rounded-lg bg-emerald-50"><p className="text-[10px] text-gray-500 uppercase">ROIC</p><p className="text-xl font-bold text-emerald-600">32.2%</p></div>
+          <div className="text-center p-3 rounded-lg bg-red-50"><p className="text-[10px] text-gray-500 uppercase">Revenue Growth</p><p className="text-xl font-bold text-red-500">-14.3%</p></div>
+          <div className="text-center p-3 rounded-lg bg-blue-50"><p className="text-[10px] text-gray-500 uppercase">EBITA Margin</p><p className="text-xl font-bold text-blue-600">12.8%</p></div>
+        </div>
+      </div>
+
+      <LiveDataCard title="Regional Service Portfolio" sql="SELECT cm.region, COUNT(DISTINCT cm.cust_id) as customers, SUM(sc.annual_value) as total_value, COUNT(sc.contract_id) as contracts FROM trajectory.customer_master cm LEFT JOIN trajectory.service_contracts sc ON cm.cust_id = sc.cust_id WHERE cm.continued_business = 'Continued Business' GROUP BY cm.region ORDER BY total_value DESC" columns={[
+        { header: 'Region', accessor: 'region' },
+        { header: 'Customers', accessor: 'customers', align: 'right' },
+        { header: 'Contract Value', accessor: 'total_value', align: 'right', format: function(v) { return '$' + Number(v).toLocaleString(); } },
+        { header: 'Contracts', accessor: 'contracts', align: 'right' }
+      ]} />
+
+      <LiveDataCard title="Customer Tier Distribution" sql="SELECT account_tier, COUNT(*) as customers, SUM(equipment_count) as equipment, SUM(sqft_managed) as sqft FROM trajectory.customer_master WHERE continued_business = 'Continued Business' GROUP BY account_tier ORDER BY CASE account_tier WHEN 'Platinum' THEN 1 WHEN 'Gold' THEN 2 WHEN 'Silver' THEN 3 ELSE 4 END" columns={[
+        { header: 'Tier', accessor: 'account_tier' },
+        { header: 'Customers', accessor: 'customers', align: 'right' },
+        { header: 'Equipment Units', accessor: 'equipment', align: 'right', format: function(v) { return Number(v).toLocaleString(); } },
+        { header: 'Sq Ft Managed', accessor: 'sqft', align: 'right', format: function(v) { return Number(v).toLocaleString(); } }
+      ]} />
+
+      <BaseModal isOpen={showAgent} onClose={function(){setShowAgent(false);}} zIndex={250}>
+        <BaseModalContent className="w-full max-w-2xl" onClick={function(e){e.stopPropagation();}} onClose={function(){setShowAgent(false);}}>
+          <div style={{height:'70vh'}}>
+            <VeraChat title="Strategy Agent" welcomeMessage="I can analyze value creation opportunities, benchmark performance, and recommend capital allocation priorities using live Vera Hub data." examplePrompts={['Where should we allocate growth capital?', 'Which growth lever has highest near-term ROI?', 'Compare aftermarket attach rates vs benchmarks', 'What M&A targets should we prioritize?']} systemPrompt="You are the Strategy AI for the CEO of a global building technology company. Revenue $25.9B, opportunity $5.3B, target $31.3B. ROIC 32.2%, revenue growth -14.3%, EBITA 12.8%. Use si_trajectory semantic layer for live data." agentId="knowledge:graph-explorer" placeholder="Ask about strategy..." />
+          </div>
+        </BaseModalContent>
+      </BaseModal>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   FUNCTIONAL VIEW
+   ═══════════════════════════════════════════════════════════════════════ */
+function FunctionalView() {
+  var [showAgent, setShowAgent] = useState(false);
+  return (
+    <div className="p-6 fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold text-purple-700">Welcome, Helen</h1>
+        <button onClick={function(){setShowAgent(true);}} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700">
+          <Sparkles size={16}/> Ask Commercial Growth Agent
+        </button>
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4">
+        <h2 className="text-lg font-bold text-gray-900 mb-4">Aftermarket service growth</h2>
+        <div className="flex items-center gap-8 pb-4 border-b border-gray-100">
+          <div><p className="text-sm text-gray-500">Current</p><p className="text-3xl font-bold">$7B</p><span className="text-[10px] bg-gray-100 px-2 py-0.5 rounded">2024</span></div>
+          <div className="flex-1 flex justify-center"><div className="h-1 w-24 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full"></div></div>
+          <div><p className="text-sm text-purple-600 font-semibold">Incremental</p><p className="text-3xl font-bold text-purple-600">$1.2B</p></div>
+          <div className="flex-1 flex justify-center"><div className="h-1 w-24 bg-gradient-to-r from-purple-600 to-purple-800 rounded-full"></div></div>
+          <div><p className="text-sm text-gray-500">Target</p><p className="text-3xl font-bold">$8.2B</p><span className="text-[10px] bg-gray-100 px-2 py-0.5 rounded">2027</span></div>
+        </div>
+      </div>
+
+      <LiveDataCard title="Contract Portfolio by Type" sql="SELECT contract_type, COUNT(*) as count, SUM(annual_value) as total_value, ROUND(AVG(renewal_probability)::numeric, 2) as avg_renewal FROM trajectory.service_contracts WHERE status != 'Expired' GROUP BY contract_type ORDER BY total_value DESC" columns={[
+        { header: 'Type', accessor: 'contract_type' },
+        { header: 'Count', accessor: 'count', align: 'right' },
+        { header: 'Total Value', accessor: 'total_value', align: 'right', format: function(v) { return '$' + Number(v).toLocaleString(); } },
+        { header: 'Avg Renewal', accessor: 'avg_renewal', align: 'right', format: function(v) { return (Number(v)*100).toFixed(0) + '%'; } }
+      ]} />
+
+      <LiveDataCard title="Regional Performance 2025" sql="SELECT region, SUM(total_revenue) as revenue, SUM(contract_count) as contracts, SUM(equipment_serviced) as equipment FROM trajectory.service_revenue_by_region WHERE year = 2025 GROUP BY region ORDER BY revenue DESC" columns={[
+        { header: 'Region', accessor: 'region' },
+        { header: 'Revenue', accessor: 'revenue', align: 'right', format: function(v) { return '$' + Number(v).toLocaleString(); } },
+        { header: 'Contracts', accessor: 'contracts', align: 'right' },
+        { header: 'Equipment', accessor: 'equipment', align: 'right', format: function(v) { return Number(v).toLocaleString(); } }
+      ]} />
+
+      <LiveDataCard title="Customer Health — At-Risk Accounts" sql="SELECT cm.customer_name, cm.account_tier, cm.region, sc.contract_type, sc.annual_value, sc.renewal_probability FROM trajectory.customer_master cm JOIN trajectory.service_contracts sc ON cm.cust_id = sc.cust_id WHERE sc.status IN ('At-Risk', 'Renewal Due') ORDER BY sc.annual_value DESC" columns={[
+        { header: 'Account', accessor: 'customer_name' },
+        { header: 'Tier', accessor: 'account_tier' },
+        { header: 'Type', accessor: 'contract_type' },
+        { header: 'Value', accessor: 'annual_value', align: 'right', format: function(v) { return '$' + Number(v).toLocaleString(); } },
+        { header: 'Renewal', accessor: 'renewal_probability', align: 'right', format: function(v) { return (Number(v)*100).toFixed(0) + '%'; } }
+      ]} />
+
+      <BaseModal isOpen={showAgent} onClose={function(){setShowAgent(false);}} zIndex={250}>
+        <BaseModalContent className="w-full max-w-2xl" onClick={function(e){e.stopPropagation();}} onClose={function(){setShowAgent(false);}}>
+          <div style={{height:'70vh'}}>
+            <VeraChat title="Commercial Growth Agent" welcomeMessage="I can forecast attach rates, identify conversion targets, and model regional margins using live service data from Vera Hub." examplePrompts={['Forecast L&M attach rate to 35%', 'Top 20 PSA conversion targets', 'Which accounts have expiring contracts?', 'Model service margin by region']} systemPrompt="You are the Commercial Growth Agent for Helen, VP Aftermarket. Service revenue $7B, target $8.2B. L&M 32% to 35%, PSA 21% to 25%. Use si_trajectory for live data." agentId="knowledge:graph-explorer" placeholder="Ask about service growth..." />
+          </div>
+        </BaseModalContent>
+      </BaseModal>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   EXECUTION VIEW
+   ═══════════════════════════════════════════════════════════════════════ */
+function ExecutionView() {
+  var [showAgent, setShowAgent] = useState(false);
+  return (
+    <div className="p-6 fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold text-purple-700">Welcome, Jeri</h1>
+        <button onClick={function(){setShowAgent(true);}} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700">
+          <Sparkles size={16}/> Ask Sales Agent
+        </button>
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 p-6 mb-4">
+        <div className="flex items-center gap-3 mb-4">
+          <h2 className="text-lg font-bold text-gray-900">Aftermarket service goals</h2>
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">Prioritization from Helen</span>
+        </div>
+        <div className="flex items-center gap-8 pb-4 border-b border-gray-100">
+          <div className="text-center"><p className="text-sm text-gray-500">PSA</p><p className="text-2xl font-bold">$100,000</p></div>
+          <div className="text-center"><p className="text-sm text-gray-500">L&M</p><p className="text-2xl font-bold">$100,000</p></div>
+          <div className="text-center"><p className="text-sm text-gray-500">Total</p><p className="text-2xl font-bold">$200,000</p></div>
+          <span className="text-[10px] bg-gray-100 px-2 py-0.5 rounded">50/50 mix</span>
+        </div>
+      </div>
+
+      <LiveDataCard title="Top Americas Accounts" sql="SELECT cm.customer_name, cm.account_tier, cm.building_type, cm.equipment_count FROM trajectory.customer_master cm WHERE cm.region = 'Americas' AND cm.continued_business = 'Continued Business' ORDER BY cm.equipment_count DESC LIMIT 10" columns={[
+        { header: 'Account', accessor: 'customer_name' },
+        { header: 'Tier', accessor: 'account_tier' },
+        { header: 'Building Type', accessor: 'building_type' },
+        { header: 'Equipment', accessor: 'equipment_count', align: 'right' }
+      ]} />
+
+      <LiveDataCard title="Contracts Requiring Attention" sql="SELECT cm.customer_name, sc.contract_type, sc.service_line, sc.annual_value, sc.end_date, sc.renewal_probability FROM trajectory.service_contracts sc JOIN trajectory.customer_master cm ON sc.cust_id = cm.cust_id WHERE sc.status IN ('Renewal Due', 'At-Risk') ORDER BY sc.annual_value DESC" columns={[
+        { header: 'Account', accessor: 'customer_name' },
+        { header: 'Type', accessor: 'contract_type' },
+        { header: 'Service', accessor: 'service_line' },
+        { header: 'Value', accessor: 'annual_value', align: 'right', format: function(v) { return '$' + Number(v).toLocaleString(); } },
+        { header: 'Ends', accessor: 'end_date' },
+        { header: 'Renewal', accessor: 'renewal_probability', align: 'right', format: function(v) { return (Number(v)*100).toFixed(0) + '%'; } }
+      ]} />
+
+      <LiveDataCard title="Equipment Needing Attention" sql="SELECT eib.equipment_type, eib.manufacturer, eib.model, eib.age_years, eib.efficiency_rating, cm.customer_name FROM trajectory.equipment_installed_base eib JOIN trajectory.customer_master cm ON eib.cust_id = cm.cust_id WHERE eib.efficiency_rating < 0.80 ORDER BY eib.efficiency_rating ASC" columns={[
+        { header: 'Customer', accessor: 'customer_name' },
+        { header: 'Equipment', accessor: 'equipment_type' },
+        { header: 'Model', accessor: 'model' },
+        { header: 'Age', accessor: 'age_years', align: 'right' },
+        { header: 'Efficiency', accessor: 'efficiency_rating', align: 'right', format: function(v) { return (Number(v)*100).toFixed(0) + '%'; } }
+      ]} />
+
+      <BaseModal isOpen={showAgent} onClose={function(){setShowAgent(false);}} zIndex={250}>
+        <BaseModalContent className="w-full max-w-2xl" onClick={function(e){e.stopPropagation();}} onClose={function(){setShowAgent(false);}}>
+          <div style={{height:'70vh'}}>
+            <VeraChat title="Sales Agent" welcomeMessage="Hello Jeri! I can analyze your accounts, identify next-best-actions, and find contracts to close using live data from Vera Hub." examplePrompts={['Top 10 next contracts to sell', 'How are we trending vs last quarter?', 'Expiring PSA contracts in my territory', 'Cross-sell opportunities for connected services']} systemPrompt="You are the Sales Agent for Jeri. Quarterly targets: PSA $100K, L&M $100K. Focus on Americas accounts. Use si_trajectory for live customer, contract, and equipment data." agentId="knowledge:graph-explorer" placeholder="Ask about your accounts..." />
+          </div>
+        </BaseModalContent>
+      </BaseModal>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   APP
+   ═══════════════════════════════════════════════════════════════════════ */
+function App() {
+  var [page, setPage] = useState('strategic');
+  var tabs = [
+    { id: 'strategic', label: 'Strategic Level', gradient: 'from-purple-600 to-violet-700', icon: Target },
+    { id: 'functional', label: 'Functional Level', gradient: 'from-blue-600 to-indigo-700', icon: Layers },
+    { id: 'execution', label: 'Execution Level', gradient: 'from-emerald-600 to-teal-700', icon: Zap }
+  ];
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="bg-white border-b border-gray-200 shadow-sm" style={{position:'sticky',top:0,zIndex:100}}>
+        <div className="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-purple-600 to-violet-800 flex items-center justify-center"><span className="text-white font-bold text-[11px]">TP</span></div>
+              <div><p className="text-sm font-bold text-gray-900" style={{fontStyle:'italic'}}>Trajectory Platform.</p><p className="text-[10px] text-gray-500">Built with Intelligence.</p></div>
+            </div>
+            <div className="h-6 w-px bg-gray-200 mx-1"></div>
+            <div className="flex items-center gap-1">
+              {tabs.map(function(t) {
+                return <button key={t.id} onClick={function(){setPage(t.id);}} className={'px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ' + (page === t.id ? 'bg-gradient-to-r ' + t.gradient + ' text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100')}><t.icon size={13}/> {t.label}</button>;
+              })}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> CONNECTED</span>
+            <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold">EcliptOS Vera Platform</span>
+          </div>
+        </div>
+      </div>
+      <div className="max-w-[1400px] mx-auto">
+        {page === 'strategic' && <StrategicView />}
+        {page === 'functional' && <FunctionalView />}
+        {page === 'execution' && <ExecutionView />}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
